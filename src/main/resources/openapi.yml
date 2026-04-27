@@ -1,0 +1,801 @@
+openapi: 3.0.3
+info:
+  title: Account Service API
+  description: API para gestión de cuentas bancarias - Sistema Bancario NTT Data
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8082
+    description: Servidor local
+
+tags:
+  - name: accounts
+    description: Operaciones CRUD de cuentas bancarias
+
+paths:
+
+  /api/accounts:
+    post:
+      tags: [accounts]
+      summary: Crear una nueva cuenta bancaria
+      operationId: createAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountRequest'
+      responses:
+        '201':
+          description: Cuenta creada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          description: Datos inválidos o regla de negocio violada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags: [ accounts ]
+      summary: Obtener todas las cuentas bancarias
+      operationId: findAllAccounts
+      responses:
+        '200':
+          description: Lista de cuentas obtenida exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/accounts/{id}/credit-payment:
+      post:
+        tags: [ accounts ]
+        summary: Pago a crédito de tercero
+        operationId: payThirdPartyCredit
+        parameters:
+          - name: id
+            in: path
+            required: true
+            schema:
+              type: string
+              description: ID de la cuenta origen
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThirdPartyCreditPaymentRequest'
+        responses:
+          '202':
+            description: Pago a crédito iniciado (procesamiento asíncrono)
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/AccountResponse'
+          '400':
+            description: Datos inválidos
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '404':
+            description: Cuenta no encontrada
+          '503':
+            description: Servicio no disponible
+
+  /api/accounts/{id}:
+    get:
+      tags: [accounts]
+      summary: Obtener cuenta por ID
+      operationId: findAccountById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cuenta encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '404':
+          description: Cuenta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags: [accounts]
+      summary: Actualizar cuenta bancaria
+      operationId: updateAccount
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountRequest'
+      responses:
+        '200':
+          description: Cuenta actualizada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '404':
+          description: Cuenta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags: [accounts]
+      summary: Eliminar cuenta bancaria
+      operationId: deleteAccount
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Cuenta eliminada exitosamente
+        '404':
+          description: Cuenta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/accounts/customer/{customerId}:
+    get:
+      tags: [accounts]
+      summary: Obtener todas las cuentas de un cliente
+      operationId: findAccountsByCustomerId
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cuentas del cliente obtenidas exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountResponse'
+        '404':
+          description: Cliente no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/accounts/{id}/debit-card:
+    post:
+      summary: Asociar tarjeta de débito a una cuenta
+      operationId: assignDebitCard
+      tags:
+        - accounts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tarjeta de débito asignada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+        "404":
+          description: Cuenta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      summary: Cancelar tarjeta de débito
+      operationId: cancelDebitCard
+      tags:
+        - accounts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tarjeta cancelada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+  /api/accounts/{id}/withdraw:
+    post:
+      tags: [ accounts ]
+      summary: Realizar retiro de una cuenta bancaria
+      operationId: withdrawFromAccount
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            description: ID de la cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountMovementRequest'
+      responses:
+        '200':
+          description: Retiro realizado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          description: Saldo insuficiente, monto inválido o regla de negocio violada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Cuenta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/accounts/transfer/same-customer:
+    post:
+      tags: [ accounts ]
+      summary: Transferencia entre cuentas del mismo cliente
+      operationId: transferBetweenOwnAccounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SameCustomerTransferRequest'
+      responses:
+        '200':
+          description: Transferencia iniciada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '400':
+          description: Validación fallida (saldo insuficiente, límites excedidos, cuentas inválidas)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Cuenta(s) no encontrada(s)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/accounts/transfer/third-party:
+    post:
+      tags: [ accounts ]
+      summary: Transferencia a cuenta de tercero (mismo banco)
+      operationId: transferToThirdParty
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThirdPartyTransferRequest'
+      responses:
+        '200':
+          description: Transferencia iniciada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '400':
+          description: Validación fallida (saldo insuficiente, cuenta destino inexistente, etc)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Cuenta origen o destino no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/accounts/{id}/debit-card/payment:
+    post:
+      tags: [ accounts ]
+      summary: Realizar pago con tarjeta de débito
+      description: "Realiza un pago con la tarjeta de débito asociada a la cuenta, descontando el saldo y registrando una transacción DEBIT_CARD_PAYMENT."
+      operationId: payWithDebitCard
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            description: ID de la cuenta bancaria asociada a la tarjeta de débito
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebitCardPaymentRequest'
+      responses:
+        '200':
+          description: Pago con tarjeta de débito realizado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          description: Monto inválido, cuenta sin tarjeta asociada, tarjeta inactiva o saldo insuficiente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Cuenta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/accounts/{id}/deposit:
+    post:
+      tags: [ accounts ]
+      summary: Realizar depósito en una cuenta bancaria
+      operationId: depositToAccount
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            description: ID de la cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountMovementRequest'
+      responses:
+        '200':
+          description: Depósito realizado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          description: Monto inválido o regla de negocio violada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Cuenta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    DebitCard:
+      type: object
+      properties:
+        cardNumber:
+          type: string
+          example: "4532-1234-5678-9012"
+        cardHolder:
+          type: string
+          example: "Franco Osorio"
+        expirationDate:
+          type: string
+          example: "04/29"
+        status:
+          type: string
+          enum: [ ACTIVE, BLOCKED, CANCELLED ]
+
+    TransferResponse:
+      type: object
+      properties:
+        transferId:
+          type: string
+          example: "69e9a1b2c3d4e5f678901235"
+        fromAccountId:
+          type: string
+          example: "69eaf30fd4efda57c4eb3ab7"
+        toAccountId:
+          type: string
+          example: "69e7b0a7e9ae4876eab277d5"
+        amount:
+          type: number
+          format: double
+          example: 200.00
+        fee:
+          type: number
+          format: double
+          example: 0.00
+        totalAmount:
+          type: number
+          format: double
+          example: 200.00
+        status:
+          type: string
+          enum: [ PENDING, COMPLETED, FAILED, CANCELLED ]
+          example: "COMPLETED"
+        description:
+          type: string
+          example: "Transferencia interna"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-04-24T04:45:00Z"
+    SameCustomerTransferRequest:
+      type: object
+      required:
+        - fromAccountId
+        - toAccountId
+        - amount
+      properties:
+        fromAccountId:
+          type: string
+          example: "69eaf30fd4efda57c4eb3ab7"
+          description: ID cuenta origen (propiedad del cliente)
+        toAccountId:
+          type: string
+          example: "69e7b0a7e9ae4876eab277d5"
+          description: ID cuenta destino (misma propiedad del cliente)
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 200.00
+        description:
+          type: string
+          example: "Transferencia interna entre mis cuentas"
+
+    ThirdPartyTransferRequest:
+      type: object
+      required:
+        - fromAccountId
+        - toAccountId
+        - amount
+      properties:
+        fromAccountId:
+          type: string
+          example: "69eaf30fd4efda57c4eb3ab7"
+          description: ID cuenta origen (propiedad del cliente)
+        toAccountId:
+          type: string
+          example: "69e8f1b2c3d4e5f678901234"
+          description: ID cuenta destino (otro cliente, mismo banco)
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 150.00
+        description:
+          type: string
+          example: "Pago a Juan Pérez"
+
+    AccountRequest:
+      type: object
+      required:
+        - customerId
+        - accountType
+        - currency
+        - customerType
+      properties:
+        customerId:
+          type: string
+          description: ID del cliente propietario de la cuenta
+          example: "64f1a2b3c4d5e6f7a8b9c0d1"
+
+        customerType:
+          type: string
+          enum: [ PERSONAL, PERSONAL_VIP, BUSINESS, BUSINESS_PYME ]
+
+        accountType:
+          type: string
+          description: Tipo de cuenta bancaria
+          enum: [ SAVINGS, CHECKING, FIXED_TERM ]
+          example: "SAVINGS"
+
+        currency:
+          type: string
+          description: Moneda de la cuenta
+          enum: [PEN]
+          example: "PEN"
+
+        balance:
+          type: number
+          format: double
+          description: Saldo inicial, debe ser mayor o igual que 0
+          minimum: 0
+          example: 0.0
+
+        maintenanceFee:
+          type: number
+          format: double
+          description: Comisión de mantenimiento (solo para CHECKING)
+          example: 15.0
+
+        monthlyMovementLimit:
+          type: integer
+          description: Límite máximo de movimientos mensuales (solo para SAVINGS)
+          example: 5
+
+        allowedMovementDay:
+          type: integer
+          description: Día del mes permitido para movimientos (solo para FIXED_TERM, 1-31)
+          example: 15
+
+        maxFreeTransactions:
+          type: integer
+          nullable: true
+          description: Número máximo de transacciones sin comisión, puede ser null o mayor o igual que 0
+          minimum: 0
+          example: 10
+
+        transactionFee:
+          type: number
+          format: double
+          nullable: true
+          description: Comisión por transacción al superar el límite gratuito, puede ser null o mayor o igual que 0
+          minimum: 0
+          example: 2.5
+
+        holders:
+          type: array
+          description: Titulares (requerido para cuentas empresariales, mínimo 1)
+          items:
+            type: string
+          example: [ "64f1a2b3c4d5e6f7a8b9c0d1" ]
+
+        authorizedSigners:
+          type: array
+          description: Firmantes autorizados (opcional para cuentas empresariales)
+          items:
+            type: string
+          example: [ ]
+
+    AccountMovementRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 100.0
+          description: Monto del depósito o retiro
+        description:
+          type: string
+          example: "Depósito en ventanilla"
+          description: Descripción opcional de la operación
+
+    AccountResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d2"
+        accountNumber:
+          type: string
+          description: Número de cuenta generado automáticamente
+          example: "001-123456789"
+        customerId:
+          type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d1"
+        accountType:
+          type: string
+          enum: [SAVINGS, CHECKING, FIXED_TERM]
+          example: "SAVINGS"
+        currency:
+          type: string
+          example: "PEN"
+        balance:
+          type: number
+          format: double
+          example: 500.00
+        maintenanceFee:
+          type: number
+          format: double
+          example: 0.0
+        monthlyMovementLimit:
+          type: integer
+          example: 5
+        currentMonthMovements:
+          type: integer
+          description: Movimientos realizados en el mes actual
+          example: 2
+        allowedMovementDay:
+          type: integer
+          example: 15
+        maxFreeTransactions:
+          type: integer
+          example: 10
+        transactionFee:
+          type: number
+          format: double
+          example: 2.5
+        holders:
+          type: array
+          items:
+            type: string
+        authorizedSigners:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+          example: "ACTIVE"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-04-15T12:00:00Z"
+        debitCard:
+          $ref: "#/components/schemas/DebitCard"
+
+    DebitCardPaymentRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 50.0
+          description: Monto del pago con tarjeta de débito
+        description:
+          type: string
+          example: "Compra en supermercado"
+          description: Descripción opcional del pago
+        cardNumber:
+          type: string
+          example: "4532-9520-5202-6995"
+          description: Número de tarjeta de débito (opcional, para validación adicional)
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 404
+        error:
+          type: string
+          example: "Not Found"
+        message:
+          type: string
+          example: "Account not found with id: 123"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-04-16T10:00:00Z"
+        path:
+          type: string
+          example: "/api/accounts/123"
+    ThirdPartyCreditPaymentRequest:
+      type: object
+      required: [ creditId, amount ]
+      properties:
+        creditId:
+          type: string
+          example: "credit-123"
+          description: ID del crédito a pagar
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 100.00
+        description:
+          type: string
+          example: "Pago deuda Juan Pérez"
+    AsyncOperationResponse:
+      type: object
+      properties:
+        correlationId:
+          type: string
+          example: "corr-123"
+        status:
+          type: string
+          example: "PROCESSING"
+        message:
+          type: string
+          example: "Pago a crédito iniciado, procesando..."

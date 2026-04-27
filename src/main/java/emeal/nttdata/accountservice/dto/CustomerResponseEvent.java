@@ -1,0 +1,22 @@
+package emeal.nttdata.accountservice.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class CustomerResponseEvent {
+    private String correlationId;
+    private Boolean success;
+    private String message;
+    private String customerId;
+    private String customerType;
+    private String name;
+    private String email;
+    private String phone;
+    private String documentNumber;
+}
